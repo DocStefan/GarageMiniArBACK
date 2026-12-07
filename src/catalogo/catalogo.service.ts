@@ -111,6 +111,20 @@ export class CatalogoService {
 
  }
 
+ findByIdForFavorites(ids: number[]) {
+
+  const favoritesFound = this.catalogueData.filter((data) => { return ids.includes(data.id) })
+
+     if (!favoritesFound.length) {
+
+     throw new NotFoundException(`No se encontraron los favoritos en el catalogo`)
+
+   }
+
+   return favoritesFound
+
+ }
+
  updateCatalogue(body: arrivalsData) {
 
    const productToUpdate = this.findById(body.id)

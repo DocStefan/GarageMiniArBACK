@@ -4,6 +4,8 @@ import { CatalogoService } from './catalogo.service.js';
 
 @Module({
   controllers: [CatalogoController],
-  providers: [CatalogoService]
+  providers: [CatalogoService],
+  exports: [CatalogoService]
+
 })
 export class CatalogoModule {}
