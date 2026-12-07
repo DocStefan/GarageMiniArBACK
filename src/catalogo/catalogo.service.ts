@@ -6,18 +6,18 @@ export class CatalogoService {
 
  private catalogueData: arrivalsData[] = [
 
-      {id: 1, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels" },
-      {id: 2, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels"},
-      {id: 3, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "Hot Wheels"},
-      {id: 4, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels"},
-      {id: 5, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels" },
-      {id: 6, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels"},
-      {id: 7, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "Hot Wheels"},
-      {id: 8, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels"},
-      {id: 9, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels" },
-      {id: 10, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels"},
-      {id: 11, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "MatchBox"},
-      {id: 12, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels"},
+      {id: 1, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels", stock: 0 },
+      {id: 2, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels", stock: 5},
+      {id: 3, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "Hot Wheels", stock: 5},
+      {id: 4, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels", stock: 5},
+      {id: 5, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels", stock: 0},
+      {id: 6, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels", stock: 5},
+      {id: 7, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "Hot Wheels", stock: 0},
+      {id: 8, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels", stock: 5},
+      {id: 9, status: "VOLVIO", img: "produEx", name: "LP Works Lamborghini Huracan Coupe", line: "HW Mainline 2023", price: 19990.00, brand: "Hot Wheels", stock: 5},
+      {id: 10, status: "NUEVO", img: "produExB", name: "'18 Chevrolet Camaro SS", line: "HW Torque 2025", price: 14990.00, brand: "Hot Wheels", stock: 5},
+      {id: 11, status: "NUEVO", img: "produExC", name: "'96 Porsche Carrera", line: "HW Nightburnerz 2024", price: 22990.00, brand: "MatchBox", stock: 0},
+      {id: 12, status: "VOLVIO", img: "produExD", name: "Ferrari SF90 Stradale", line: "HW Factory Fresh 2026", price: 24990.00, brand: "Hot Wheels", stock: 5},
     
  ]
 
@@ -113,7 +113,7 @@ export class CatalogoService {
 
  findByIdForFavorites(ids: number[]) {
 
-  const favoritesFound = this.catalogueData.filter((data) => { return ids.includes(data.id) })
+  const favoritesFound = this.catalogueData.filter((data) => ids.includes(data.id) )
 
      if (!favoritesFound.length) {
 
@@ -122,6 +122,20 @@ export class CatalogoService {
    }
 
    return favoritesFound
+
+ }
+
+  findByIdForCart(ids: number[]) {
+
+  const cartFound = this.catalogueData.filter((data) => ids.includes(data.id) && data.stock > 0 )
+
+     if (!cartFound.length) {
+
+     throw new NotFoundException(`No se encontraron los productos del carrito`)
+
+   }
+
+   return cartFound
 
  }
 

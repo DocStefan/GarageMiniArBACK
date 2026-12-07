@@ -27,6 +27,10 @@ export class arrivalsData {
       @IsOptional()
       status?: string
 
+      @IsNumber()
+      @IsInt()
+      stock: number
+
 }
 
 // solia ser una interface, chequear si el codigo funciona
