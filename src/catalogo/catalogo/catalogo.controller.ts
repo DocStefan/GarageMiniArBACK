@@ -8,14 +8,14 @@ export class CatalogoController {
  constructor(private catalogoService: CatalogoService) {}
 
  @Get()
- getAllLimitedTo40_Controller(@Query("Count") Count : number) {
+ getAllLimitedTo40_Controller(@Query("Count") Count : string) {
 
   return this.catalogoService.getAllLimitedTo40(Count)
 
  }
 
  @Get("filter")
- getByFilterLimitedTo40_Controller(@Query("Count") Count: number, @Query("Name") Name?: string, @Query("Line") Line?: string, @Query("Brand") Brand?: string) {
+ getByFilterLimitedTo40_Controller(@Query("Count") Count: string, @Query("Name") Name?: string, @Query("Line") Line?: string, @Query("Brand") Brand?: string) {
 
   return this.catalogoService.getByFilterLimitedTo40(Count, Name, Line, Brand)
 
