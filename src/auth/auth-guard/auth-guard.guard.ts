@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Observable } from 'rxjs';
+import { adminAuth } from '../../config/firebase-admin.js';
 
 @Injectable()
 export class AuthGuardGuard implements CanActivate {
@@ -18,9 +19,9 @@ export class AuthGuardGuard implements CanActivate {
 
         try {
 
-            // const decodedToken = await admin.auth().verifyIdToken(token);
+            const decodedToken = await adminAuth.verifyIdToken(token);
 
-            // request.user = decodedToken;
+            request.user = decodedToken;
 
             return true;
 

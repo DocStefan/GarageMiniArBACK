@@ -1,11 +1,14 @@
-import { Controller, Post, Put, Delete, Get, Body, Param, Query } from '@nestjs/common';
+import { Controller, Post, Put, Delete, Get, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { CatalogoService } from '../catalogo.service.js';
 import { arrivalsData } from './catalogo-dto.js';
+import { AuthGuardGuard } from '../../auth/auth-guard/auth-guard.guard.js';
 
 @Controller('catalogo')
 export class CatalogoController {
 
  constructor(private catalogoService: CatalogoService) {}
+ 
+//  @UseGuards(AuthGuardGuard) de esta forma se verifica y usa el token firebase -------------------
 
  @Get()
  getAllLimitedTo40_Controller(@Query("Count") Count : string) {
