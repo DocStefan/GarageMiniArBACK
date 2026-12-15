@@ -11,16 +11,30 @@ export class CatalogoController {
 //  @UseGuards(AuthGuardGuard) de esta forma se verifica y usa el token firebase -------------------
 
  @Get()
- getAllLimitedTo40_Controller(@Query("Count") Count : string) {
+ getAllLimitedTo40_Controller(@Query("Count") Count : string, @Query("Name") Name?: string, @Query("Line") Line?: string[], @Query("Brand") Brand?: string[]) {
 
-  return this.catalogoService.getAllLimitedTo40(Count)
+  return this.catalogoService.getAllLimitedTo40(Count, Name, Line, Brand)
 
  }
 
- @Get("filter")
- getByFilterLimitedTo40_Controller(@Query("Count") Count: string, @Query("Name") Name?: string, @Query("Line") Line?: string, @Query("Brand") Brand?: string) {
+//  @Get("filter")
+//  getByFilterLimitedTo40_Controller(@Query("Count") Count: string, @Query("Name") Name?: string, @Query("Line") Line?: string, @Query("Brand") Brand?: string) {
 
-  return this.catalogoService.getByFilterLimitedTo40(Count, Name, Line, Brand)
+//   return this.catalogoService.getByFilterLimitedTo40(Count, Name, Line, Brand)
+
+//  }
+
+ @Get("filterData")
+ getFilterData_Controller() {
+
+  return this.catalogoService.getFilterData()
+
+ }
+
+ @Get("productPage")
+ findById_Controller(@Query("id") id: number) {
+
+  return this.catalogoService.findById(id)
 
  }
 
