@@ -1,5 +1,6 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { arrivalsData } from './catalogo/catalogo-dto.js';
+import pool from '../config/db_connection.js';
 
 @Injectable()
 export class CatalogoService {
@@ -98,108 +99,101 @@ private catalogueData: arrivalsData[] = [
 
 ].sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0))
 
-// manda los elementos con stock 0 al final
+ async getAllLimitedTo40(count: string, name?: string, line?: string[], brand?: string[]) {
 
- getAllLimitedTo40(count: string, name?: string, line?: string[], brand?: string[]) {
-
-  let resultData: arrivalsData[] = []
+  const countSQL = 40 * (Number(count) - 1) 
 
   if (!name && !line && !brand) {
 
-    resultData = this.catalogueData.filter((data, index) => {if((index >= (40 * (Number(count) - 1))) && (index < (40 * Number(count)))) {return data}})
+    try {
 
-    if(!resultData.length) {
+      const response = await pool.query(
 
-      throw new NotFoundException("No hay productos")
+        'SELECT * FROM catalogo ORDER BY CASE WHEN stock = 0 THEN 1 ELSE 0 END ASC, id ASC LIMIT 40 OFFSET $1',
 
+        [countSQL]
+          
+      )
+
+      const responseMax = await pool.query(
+
+       'SELECT COUNT(*) FROM catalogo'
+
+      )
+
+      return {products: response.rows, productsMax: Number(responseMax.rows[0].count)}
+
+    } catch(error) {
+
+      throw new InternalServerErrorException()
+      
     }
-
-    return {products: resultData, productsMax: this.catalogueData.length}
 
   }  else {
 
     const brands = brand ? (Array.isArray(brand) ? brand : [brand]) : []
     const lines = line ? (Array.isArray(line) ? line : [line]) : []
 
-    let filteredData: arrivalsData[] = this.catalogueData.filter((data) => {
+    try {
 
-        return (
-            (!name?.length || data.name.toLowerCase().includes(name.toLowerCase())) &&
-            (!lines?.length || lines.some(item => data.line.toLowerCase().includes(item.toLowerCase()))) &&
-            (!brands?.length || brands.some(item => data.brand.toLowerCase().includes(item.toLowerCase())))
-        ) 
+      const response = await pool.query(
 
-  })
+        `SELECT * FROM catalogo WHERE ($1::text IS NULL OR name ILIKE '%' || $1 || '%') AND (COALESCE(array_length($2::text[], 1), 0) = 0 OR EXISTS (SELECT 1 FROM unnest($2::text[]) AS item WHERE line ILIKE '%' || item || '%')) AND (COALESCE(array_length($3::text[], 1), 0) = 0 OR EXISTS (SELECT 1 FROM unnest($3::text[]) AS item WHERE brand ILIKE '%' || item || '%')) ORDER BY CASE WHEN stock = 0 THEN 1 ELSE 0 END ASC, id ASC LIMIT 40 OFFSET $4`,
+  
+        [name || null, lines || [], brands || [], countSQL]
 
-    resultData = filteredData.filter((data, index) => {if((index >= (40 * (Number(count) - 1))) && (index < (40 * Number(count)))) {return data}})
+      )
 
-    if(!resultData.length) {
+      const responseMax = await pool.query(
 
-      throw new NotFoundException("No hay productos")
+        `SELECT COUNT(*) FROM catalogo WHERE ($1::text IS NULL OR name ILIKE '%' || $1 || '%') AND (COALESCE(array_length($2::text[], 1), 0) = 0 OR EXISTS (SELECT 1 FROM unnest($2::text[]) AS item WHERE line ILIKE '%' || item || '%')) AND (COALESCE(array_length($3::text[], 1), 0) = 0 OR EXISTS (SELECT 1 FROM unnest($3::text[]) AS item WHERE brand ILIKE '%' || item || '%'))`,
+  
+        [name || null, lines || [], brands || []]
+
+      )
+
+      return {products: response.rows, productsMax: Number(responseMax.rows[0].count)}
+
+    } catch(error) {
+
+      throw new InternalServerErrorException()
 
     }
 
-    return {products: resultData, productsMax: filteredData.length}
-
   }
-
-  // if(!resultData.length) {
-
-  //  throw new NotFoundException("No hay productos")
-
-  // }
-
-    // return {products: resultData, productsMax: this.catalogueData.length}
 
  }
 
- getFilterData() {
+ async getFilterData() {
 
    let filterData : {lines: string[], brands: string[]} = {lines: [], brands: []}
 
-   filterData.lines = [... new Set(this.catalogueData.map(data => data.line))].sort((a, b) => a.localeCompare(b))
+   try {
 
-   filterData.brands = [... new Set(this.catalogueData.map(data => data.brand))].sort((a, b) => a.localeCompare(b))
+    const responseLines = await pool.query(
 
-   if(this.catalogueData.length === 0) {
+     'SELECT DISTINCT line FROM catalogo ORDER BY line ASC'
 
-     throw new NotFoundException
+    )
+
+    const responseBrands = await pool.query(
+
+      'SELECT DISTINCT brand FROM catalogo ORDER BY brand ASC'
+
+    )
+
+    filterData.lines = responseLines.rows.map(data => data.line)
+    filterData.brands = responseBrands.rows.map(data => data.brand)
+
+   } catch(error) {
+
+    throw new InternalServerErrorException()
 
    }
 
    return filterData
 
  }
-
-//  getByFilterLimitedTo40(count: string, name?: string, line?: string, brand?: string) {
-
-//   if (!name && !line && !brand) {
-
-//     return this.getAllLimitedTo40(count)
-
-//   }  
-
-//   const filteredData: arrivalsData[] = this.catalogueData.filter((data) => {
-
-//         return (
-//             (!name || data.name.toLowerCase().includes(name.toLowerCase())) &&
-//             (!line || data.line.toLowerCase().includes(line.toLowerCase())) &&
-//             (!brand || data.brand.toLowerCase() === brand.toLowerCase())
-//         ) 
-
-//   })
-
-//   let resultData = filteredData.filter((data, index) => {if((index >= (40 * (Number(count) - 1))) && (index < (40 * Number(count)))) {return data}})
-
-//   if(!resultData.length) {
-
-//    throw new NotFoundException("No hay productos")
-
-//   }
-
-//     return resultData
-
-//  }
 
  addCatalogue(body: arrivalsData) {
 
@@ -231,9 +225,27 @@ private catalogueData: arrivalsData[] = [
 
  }
 
- findById(id: number) {
+ async findById(id: number) {
 
-   const productFound = this.catalogueData.find(data => data.id == id) 
+  let productFound = null
+
+  try {
+
+    const response = await pool.query(
+
+      'SELECT * FROM catalogo WHERE id = $1',
+
+      [id]
+
+    )
+
+    productFound = response.rows[0]
+
+  } catch(error) {
+
+    throw new InternalServerErrorException()
+
+  }
 
    if (!productFound) {
 
@@ -277,15 +289,15 @@ private catalogueData: arrivalsData[] = [
 
    const productToUpdate = this.findById(body.id)
 
-   if(productToUpdate) {
+  //  if(productToUpdate) {
 
-     productToUpdate.img = body.img,
-     productToUpdate.name = body.name,
-     productToUpdate.line = body.line,
-     productToUpdate.price = body.price,
-     productToUpdate.brand = body.brand
+  //    productToUpdate.img = body.img,
+  //    productToUpdate.name = body.name,
+  //    productToUpdate.line = body.line,
+  //    productToUpdate.price = body.price,
+  //    productToUpdate.brand = body.brand
 
-   }
+  //  }
 
    return {message: "Profile Updated", finalProducts: this.catalogueData}
 

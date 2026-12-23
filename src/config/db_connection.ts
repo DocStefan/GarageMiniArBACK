@@ -1,0 +1,23 @@
+import { Pool } from 'pg';
+
+import fs from 'node:fs';
+import path from 'node:path';
+
+import 'dotenv/config';
+import { env } from 'node:process';
+
+const ca = fs.readFileSync(
+  path.join(process.cwd(), 'src', 'config', 'certs', 'prod-ca-2021.crt'),
+  'utf8'
+);
+
+const pool = new Pool({
+  connectionString: process.env.SUPABASE_URL,
+
+  ssl: {
+    ca,
+    rejectUnauthorized: true,
+  },
+});
+
+export default pool;

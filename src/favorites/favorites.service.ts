@@ -57,15 +57,15 @@ export class FavoritesService {
 
        let productToAddToFavorite = this.catalogoService.findById(id)
 
-       if(this.favoriteContainer.some((data) => data.favoriteProductId === productToAddToFavorite.id && data.favoriteEmail === email)) {
+    //    if(this.favoriteContainer.some((data) => data.favoriteProductId === productToAddToFavorite.id && data.favoriteEmail === email)) {
 
-        throw new ConflictException("Producto ya en favoritos")
+    //     throw new ConflictException("Producto ya en favoritos")
 
-       }
+    //    }
 
-       this.favoriteContainer.push({favoriteProductId: productToAddToFavorite.id, favoriteEmail: email})
+    //    this.favoriteContainer.push({favoriteProductId: productToAddToFavorite.id, favoriteEmail: email})
 
-       return {favoriteProductAddedID: {favoriteProductId: productToAddToFavorite.id, favoriteEmail: email}, FinalFavorites: this.favoriteContainer }
+    //    return {favoriteProductAddedID: {favoriteProductId: productToAddToFavorite.id, favoriteEmail: email}, FinalFavorites: this.favoriteContainer }
 
     }
 

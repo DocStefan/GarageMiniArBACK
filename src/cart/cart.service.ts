@@ -57,15 +57,15 @@ constructor(private catalogoService: CatalogoService) {}
 
        let productToAddToCart = this.catalogoService.findById(id)
 
-       if(this.cartContainer.some((data) => data.cartProductId === productToAddToCart.id && data.cartEmail === email)) {
+    //    if(this.cartContainer.some((data) => data.cartProductId === productToAddToCart.id && data.cartEmail === email)) {
 
-        throw new ConflictException("Producto ya en el carrito")
+    //     throw new ConflictException("Producto ya en el carrito")
 
-       }
+    //    }
 
-       this.cartContainer.push({cartProductId: productToAddToCart.id, cartEmail: email})
+    //    this.cartContainer.push({cartProductId: productToAddToCart.id, cartEmail: email})
 
-       return {cartProductAddedID: {cartProductId: productToAddToCart.id, cartEmail: email}, FinalFavorites: this.cartContainer }
+    //    return {cartProductAddedID: {cartProductId: productToAddToCart.id, cartEmail: email}, FinalFavorites: this.cartContainer }
 
     }
 
