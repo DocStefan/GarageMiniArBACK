@@ -2,10 +2,10 @@ import {IsOptional, Length, IsNumber, IsString, IsPositive, IsInt } from "class-
 
 export class arrivalsData {
 
-      @IsNumber()
-      @IsPositive()
-      @IsInt()
-      id: number
+      // @IsNumber()
+      // @IsPositive()
+      // @IsInt()
+      // id: number
 
       @IsString()
       img: string

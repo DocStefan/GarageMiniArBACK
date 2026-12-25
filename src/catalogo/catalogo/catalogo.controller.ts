@@ -46,9 +46,9 @@ export class CatalogoController {
  }
 
  @Put()
- updateCatalogue_Controller(@Body() body: arrivalsData) {
+ updateCatalogue_Controller(@Body() body: arrivalsData, @Query("id") id: number) {
 
-   return this.catalogoService.updateCatalogue(body)
+   return this.catalogoService.updateCatalogue(body, id)
 
  }
 

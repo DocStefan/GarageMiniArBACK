@@ -47,9 +47,9 @@ constructor(private catalogoService: CatalogoService) {}
 
       }
 
-      let cartFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForCart(selectedCart)
+    //   let cartFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForCart(selectedCart)
       
-      return cartFromCatalogue
+    //   return cartFromCatalogue
 
     }
 

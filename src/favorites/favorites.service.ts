@@ -47,9 +47,9 @@ export class FavoritesService {
 
       }
 
-      let favoritesFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForFavorites(selectedFavorites)
+    //   let favoritesFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForFavorites(selectedFavorites)
       
-      return favoritesFromCatalogue
+    //   return favoritesFromCatalogue
 
     }
 
