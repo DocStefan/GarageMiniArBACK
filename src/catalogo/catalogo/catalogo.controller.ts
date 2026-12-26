@@ -2,6 +2,7 @@ import { Controller, Post, Put, Delete, Get, Body, Param, Query, UseGuards } fro
 import { CatalogoService } from '../catalogo.service.js';
 import { arrivalsData } from './catalogo-dto.js';
 import { AuthGuardGuard } from '../../auth/auth-guard/auth-guard.guard.js';
+import { RoleCheckGuard } from '../../role-check/role-check/role-check.guard.js';
 
 @Controller('catalogo')
 export class CatalogoController {
@@ -9,6 +10,7 @@ export class CatalogoController {
  constructor(private catalogoService: CatalogoService) {}
  
 //  @UseGuards(AuthGuardGuard) de esta forma se verifica y usa el token firebase -------------------
+//  @UseGuards(RoleCheckGuard) verifica si se tiene el rol adecuado para la operacion  -------------------
 
  @Get()
  getAllLimitedTo40_Controller(@Query("Count") Count : string, @Query("Name") Name?: string, @Query("Line") Line?: string[], @Query("Brand") Brand?: string[]) {
@@ -16,13 +18,6 @@ export class CatalogoController {
   return this.catalogoService.getAllLimitedTo40(Count, Name, Line, Brand)
 
  }
-
-//  @Get("filter")
-//  getByFilterLimitedTo40_Controller(@Query("Count") Count: string, @Query("Name") Name?: string, @Query("Line") Line?: string, @Query("Brand") Brand?: string) {
-
-//   return this.catalogoService.getByFilterLimitedTo40(Count, Name, Line, Brand)
-
-//  }
 
  @Get("filterData")
  getFilterData_Controller() {
@@ -38,6 +33,7 @@ export class CatalogoController {
 
  }
 
+ @UseGuards(AuthGuardGuard, RoleCheckGuard)
  @Post()
  addCatalogue_Controller(@Body() body: arrivalsData) {
 
@@ -45,6 +41,7 @@ export class CatalogoController {
 
  }
 
+ @UseGuards(AuthGuardGuard, RoleCheckGuard)
  @Put()
  updateCatalogue_Controller(@Body() body: arrivalsData, @Query("id") id: number) {
 
@@ -52,6 +49,7 @@ export class CatalogoController {
 
  }
 
+ @UseGuards(AuthGuardGuard, RoleCheckGuard)
  @Delete(":id")
  removeCatalogue_Controller(@Param("id") id: number) {
 
