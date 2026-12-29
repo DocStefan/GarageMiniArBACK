@@ -17,6 +17,14 @@ const pool = new Pool({
   },
 });
 
+pool.query('SELECT NOW()')
+  .then((result) => {
+    console.log('SUPABASE CONNECTION OK:', result.rows);
+  })
+  .catch((error) => {
+    console.error('SUPABASE CONNECTION ERROR:', error);
+  });
+
 export default pool;
 
 // Antigua config de la db, dev
