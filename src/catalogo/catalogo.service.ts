@@ -283,7 +283,25 @@ export class CatalogoService {
 
   }
 
+ }
 
+ async GetLast4ItemsWithStock() {
+
+   try {
+
+    const response = await pool.query(
+
+      'SELECT * FROM catalogo WHERE stock > 0 ORDER BY id DESC LIMIT 4'
+
+    )
+
+    return response.rows
+
+   } catch(error) {
+
+     throw new InternalServerErrorException()
+
+   }
 
  }
 

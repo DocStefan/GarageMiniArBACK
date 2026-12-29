@@ -1,85 +1,146 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { favoritesData } from './favorites/favorites-dto.js';
+import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
-import { arrivalsData } from '../catalogo/catalogo/catalogo-dto.js';
+import { adminAuth } from '../config/firebase-admin.js';
+import pool from '../config/db_connection.js';
 
 @Injectable()
 export class FavoritesService {
 
-    constructor(private catalogoService: CatalogoService) {}
-    
-    private favoriteContainer: favoritesData[] = [
+    constructor(private catalogoService: CatalogoService) { }
 
-        {
-            favoriteProductId: 1,
-            favoriteEmail: "usuario1@gmail.com"
-        },
-        {
-            favoriteProductId: 2,
-            favoriteEmail: "usuario2@gmail.com"
-        },
-        {
-            favoriteProductId: 3,
-            favoriteEmail: "usuario1@gmail.com"
-        },
-        {
-            favoriteProductId: 4,
-            favoriteEmail: "usuario3@hotmail.com"
-        },
-        {
-            favoriteProductId: 5,
-            favoriteEmail: "usuario4@gmail.com"
-        },
-        {
-            favoriteProductId: 6,
-            favoriteEmail: "usuario2@gmail.com"
+    async getAllFavoritesByUID(authorization: string) {
+
+        try {
+
+            const authHeader = authorization;
+
+            const token = authHeader.split(" ")[1];
+
+            const decodedToken = await adminAuth.verifyIdToken(token)
+
+            const uid = decodedToken.uid
+
+            const response = await pool.query(
+
+                'SELECT catalogo.* FROM catalogo INNER JOIN favoritos ON catalogo.id = favoritos.productid WHERE favoritos.useruid = $1',
+
+                [uid]
+
+            )
+
+            return response.rows
+
+        } catch (error) {
+
+            throw new InternalServerErrorException()
+
         }
 
-    ]
+    }
 
-    getAllFavoritesByEmail(email: string) {
+    async addToFavorite(authorization: string, id: number) {
 
-      let selectedFavorites: number[] = this.favoriteContainer.filter(data => data.favoriteEmail === email).map(data => data.favoriteProductId)
+        try {
 
-      if(!selectedFavorites.length) {
+            if(!Number.isInteger(Number(id)) ||  id <= 0) { 
 
-         throw new NotFoundException("No hay favoritos")
+              throw new BadRequestException()
 
-      }
+            }
 
-    //   let favoritesFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForFavorites(selectedFavorites)
-      
-    //   return favoritesFromCatalogue
+            const authHeader = authorization;
+
+            const token = authHeader.split(" ")[1];
+
+            const decodedToken = await adminAuth.verifyIdToken(token)
+
+            const uid = decodedToken.uid
+
+            const response = await pool.query(
+
+                'INSERT INTO favoritos (useruid, productid) VALUES ($1, $2) RETURNING *',
+
+                [uid, id]
+
+            )
+
+            return { success: true, data: response.rows[0].id }
+
+        } catch (error) {
+
+            if (error instanceof Error && 'code' in error) {
+
+                if (error.code === '23505') {
+
+                    throw new ConflictException('El producto ya está en favoritos')
+
+                }
+
+                if (error.code === '23503') {
+
+                    throw new NotFoundException('El producto no existe')
+
+                }
+
+            }
+
+            if(error instanceof BadRequestException) {
+
+              throw error
+
+            }
+
+            throw new InternalServerErrorException()
+
+        }
 
     }
 
-    addToFavorite(id: number, email: string) {
+    async removeFavorite(authorization: string, id: number) {
 
-       let productToAddToFavorite = this.catalogoService.findById(id)
+        try {
 
-    //    if(this.favoriteContainer.some((data) => data.favoriteProductId === productToAddToFavorite.id && data.favoriteEmail === email)) {
+            if(!Number.isInteger(Number(id)) ||  id <= 0) { 
 
-    //     throw new ConflictException("Producto ya en favoritos")
+              throw new BadRequestException()
 
-    //    }
+            }
 
-    //    this.favoriteContainer.push({favoriteProductId: productToAddToFavorite.id, favoriteEmail: email})
+            const authHeader = authorization;
 
-    //    return {favoriteProductAddedID: {favoriteProductId: productToAddToFavorite.id, favoriteEmail: email}, FinalFavorites: this.favoriteContainer }
+            const token = authHeader.split(" ")[1];
 
-    }
+            const decodedToken = await adminAuth.verifyIdToken(token)
 
-    removeFavorite(id: number, email: string) {
+            const uid = decodedToken.uid
 
-     let productToRemoveFavorite = this.favoriteContainer.findIndex(data => data.favoriteProductId === id && data.favoriteEmail === email)
+            const response = await pool.query(
 
-     let productToRemoveFavoriteData = this.favoriteContainer[productToRemoveFavorite]   
+                'DELETE FROM favoritos WHERE useruid = $1 AND productid = $2',
 
-     if (productToRemoveFavorite === -1) {throw new NotFoundException("No se encontro el favorito a eliminar")}
+                [uid, id]
 
-     this.favoriteContainer.splice(productToRemoveFavorite, 1)
+            )
 
-     return {RemovedFavorite: productToRemoveFavoriteData, FinalFavorites: this.favoriteContainer}
+            if (response.rowCount === 0) {
+
+                throw new NotFoundException()
+
+            }
+
+            return { success: true }
+
+        } catch (error) {
+
+            if (error instanceof NotFoundException || error instanceof BadRequestException) {
+
+                throw error
+
+            }
+
+            throw new InternalServerErrorException()
+
+        }
 
     }
 

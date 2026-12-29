@@ -33,6 +33,13 @@ export class CatalogoController {
 
  }
 
+ @Get("arrivals")
+ GetLast4ItemsWithStock_Controller() {
+
+  return this.catalogoService.GetLast4ItemsWithStock()
+
+ }
+
  @UseGuards(AuthGuardGuard, RoleCheckGuard)
  @Post()
  addCatalogue_Controller(@Body() body: arrivalsData) {
