@@ -1,85 +1,140 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { cartData } from './cart/cart-dto.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { arrivalsData } from '../catalogo/catalogo/catalogo-dto.js';
+import { adminAuth } from '../config/firebase-admin.js';
+import pool from '../config/db_connection.js';
 
 @Injectable()
 export class CartService {
 
 constructor(private catalogoService: CatalogoService) {}
-    
-    private cartContainer: cartData[] = [
 
-        {
-            cartProductId: 1,
-            cartEmail: "usuario1@gmail.com"
-        },
-        {
-            cartProductId: 2,
-            cartEmail: "usuario2@gmail.com"
-        },
-        {
-            cartProductId: 3,
-            cartEmail: "usuario1@gmail.com"
-        },
-        {
-            cartProductId: 4,
-            cartEmail: "usuario3@hotmail.com"
-        },
-        {
-            cartProductId: 5,
-            cartEmail: "usuario4@gmail.com"
-        },
-        {
-            cartProductId: 6,
-            cartEmail: "usuario2@gmail.com"
+    async getAllCartProductsByUID(authorization: string) {
+
+        try {
+
+            const authHeader = authorization;
+
+            const token = authHeader.split(" ")[1];
+
+            const decodedToken = await adminAuth.verifyIdToken(token)
+
+            const uid = decodedToken.uid
+
+            const response = await pool.query(
+
+                'SELECT catalogo.* FROM catalogo INNER JOIN carrito ON catalogo.id = carrito.productid WHERE carrito.useruid = $1',
+
+                [uid]
+
+            )
+
+            return response.rows
+
+        } catch (error) {
+
+            throw new InternalServerErrorException()
+
         }
 
-    ]
+    }
 
-    getAllCartProductsByEmail(email: string) {
+    async addToCart(authorization: string, id: number, stock_wanted: number) {
 
-      let selectedCart: number[] = this.cartContainer.filter(data => data.cartEmail === email).map(data => data.cartProductId)
+        try {
 
-      if(!selectedCart.length) {
+            if(!Number.isInteger(Number(id)) ||  id <= 0 || !Number.isInteger(Number(stock_wanted)) || stock_wanted <= 0) { 
 
-         throw new NotFoundException("No hay productos en el carrito")
+              throw new BadRequestException()
 
-      }
+            }
 
-    //   let cartFromCatalogue: arrivalsData[] = this.catalogoService.findByIdForCart(selectedCart)
-      
-    //   return cartFromCatalogue
+            const authHeader = authorization;
+
+            const token = authHeader.split(" ")[1];
+
+            const decodedToken = await adminAuth.verifyIdToken(token)
+
+            const uid = decodedToken.uid
+
+            const response = await pool.query(
+
+                'INSERT INTO carrito (useruid, productid, stockwanted) SELECT $1, c.id, $3 FROM catalogo c WHERE c.id = $2 AND $3 <= c.stock ON CONFLICT (useruid, productid) DO UPDATE SET stockwanted = EXCLUDED.stockwanted RETURNING *;',
+
+                [uid, id, stock_wanted]
+
+            )
+
+            if (response.rowCount === 0) {
+
+             throw new ConflictException('Stock insuficiente o producto inexistente')
+
+            }         
+
+            return {success: true, data: [response.rows[0].productid, response.rows[0].stockwanted]}
+
+        } catch (error) {
+
+
+            if (error instanceof ConflictException || error instanceof BadRequestException) {
+                
+                throw error 
+            
+            }
+
+            throw new InternalServerErrorException()
+
+        }
+
 
     }
 
-    addToCart(id: number, email: string) {
+    async removeCart(authorization : string, id : number) {
 
-       let productToAddToCart = this.catalogoService.findById(id)
+        try {
 
-    //    if(this.cartContainer.some((data) => data.cartProductId === productToAddToCart.id && data.cartEmail === email)) {
+            if(!Number.isInteger(Number(id)) ||  id <= 0) { 
 
-    //     throw new ConflictException("Producto ya en el carrito")
+              throw new BadRequestException()
 
-    //    }
+            }
 
-    //    this.cartContainer.push({cartProductId: productToAddToCart.id, cartEmail: email})
+            const authHeader = authorization;
 
-    //    return {cartProductAddedID: {cartProductId: productToAddToCart.id, cartEmail: email}, FinalFavorites: this.cartContainer }
+            const token = authHeader.split(" ")[1];
 
-    }
+            const decodedToken = await adminAuth.verifyIdToken(token)
 
-    removeCart(id: number, email: string) {
+            const uid = decodedToken.uid
 
-     let productToRemoveCart = this.cartContainer.findIndex(data => data.cartProductId === id && data.cartEmail === email)
+            const response = await pool.query(
 
-     let productToRemoveCartData = this.cartContainer[productToRemoveCart]   
+                'DELETE FROM carrito WHERE useruid = $1 AND productid = $2',
 
-     if (productToRemoveCart === -1) {throw new NotFoundException("No se encontro el producto del carrito a eliminar")}
+                [uid, id]
 
-     this.cartContainer.splice(productToRemoveCart, 1)
+            )
 
-     return {RemovedCart: productToRemoveCartData, FinalCart: this.cartContainer}
+            if (response.rowCount === 0) {
+
+                throw new NotFoundException()
+
+            }
+
+            return { success: true }
+
+        } catch (error) {
+
+            if (error instanceof NotFoundException || error instanceof BadRequestException) {
+
+                throw error
+
+            }
+
+            throw new InternalServerErrorException()
+
+        }
 
     }
 

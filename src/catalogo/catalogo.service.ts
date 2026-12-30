@@ -115,6 +115,8 @@ export class CatalogoService {
 
    )
 
+   return {AddedProduct: body, success: true}
+
    } else {
 
     throw new BadRequestException()
@@ -133,7 +135,7 @@ export class CatalogoService {
 
   }
 
-  return {AddedProduct: body, success: true}
+  // return {AddedProduct: body, success: true}
 
  }
 
@@ -201,49 +203,25 @@ export class CatalogoService {
 
     )
 
-    productFound = response.rows[0]
+    if(response.rowCount === 0 || response.rows[0].stock === 0) {
+
+      throw new NotFoundException()
+
+    }
+
+    return response.rows[0]
 
   } catch(error) {
+
+    if(error instanceof NotFoundException) {
+
+      throw error
+
+    }
 
     throw new InternalServerErrorException()
 
   }
-
-   if (!productFound) {
-
-     throw new NotFoundException(`No se encontro un producto con id ${id}`)
-
-   }
-
-   return productFound
-
- }
-
- findByIdForFavorites(ids: number[]) {
-
-  // const favoritesFound = this.catalogueData.filter((data) => ids.includes(data.id) )
-
-  //    if (!favoritesFound.length) {
-
-  //    throw new NotFoundException(`No se encontraron los favoritos en el catalogo`)
-
-  //  }
-
-  //  return favoritesFound
-
- }
-
-  findByIdForCart(ids: number[]) {
-
-  // const cartFound = this.catalogueData.filter((data) => ids.includes(data.id) && data.stock > 0 )
-
-  //    if (!cartFound.length) {
-
-  //    throw new NotFoundException(`No se encontraron los productos del carrito`)
-
-  //  }
-
-  //  return cartFound
 
  }
 
