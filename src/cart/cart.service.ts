@@ -12,6 +12,8 @@ constructor(private catalogoService: CatalogoService) {}
 
     async getAllCartProductsByUID(authorization: string) {
 
+        const client = await pool.connect();
+
         try {
 
             const authHeader = authorization;
@@ -22,19 +24,37 @@ constructor(private catalogoService: CatalogoService) {}
 
             const uid = decodedToken.uid
 
-            const response = await pool.query(
+            // const response = await pool.query(
 
-                'SELECT catalogo.* FROM catalogo INNER JOIN carrito ON catalogo.id = carrito.productid WHERE carrito.useruid = $1',
+            //     'SELECT catalogo.*, carrito.stockwanted FROM catalogo INNER JOIN carrito ON catalogo.id = carrito.productid WHERE carrito.useruid = $1',
 
-                [uid]
+            //     [uid]
 
-            )
+            // esta era la peticion sql original, todo lo demas incluye la comprobacion de stockwanted con stock y lo actualiza en consecuencia
+
+            // )
+
+            await client.query('BEGIN');
+
+            await client.query('UPDATE carrito SET stockwanted = catalogo.stock FROM catalogo WHERE carrito.productid = catalogo.id AND carrito.useruid = $1 AND carrito.stockwanted > catalogo.stock', [uid])
+
+            await client.query('DELETE FROM carrito WHERE useruid = $1 AND stockwanted = 0', [uid])
+
+            const response = await client.query('SELECT catalogo.*, carrito.stockwanted FROM catalogo INNER JOIN carrito ON catalogo.id = carrito.productid WHERE carrito.useruid = $1', [uid])
+
+            await client.query('COMMIT');
 
             return response.rows
 
         } catch (error) {
 
+            await client.query('ROLLBACK')
+
             throw new InternalServerErrorException()
+
+        } finally {
+
+            client.release();
 
         }
 
